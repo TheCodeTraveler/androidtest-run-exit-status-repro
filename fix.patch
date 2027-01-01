@@ -1,19 +1,30 @@
---- a/TestInstrumentation.cs
-+++ b/TestInstrumentation.cs
-@@ -39,13 +39,14 @@
-             builder.TestHost.AddDataConsumer(_ => consumer);
+diff --git a/src/Microsoft.Android.Run/Program.cs b/src/Microsoft.Android.Run/Program.cs
+index c36510d61..404cdfa21 100644
+--- a/src/Microsoft.Android.Run/Program.cs
++++ b/src/Microsoft.Android.Run/Program.cs
+@@ -488,12 +488,15 @@ static string? GetInstrumentationFailure (string output)
  
-             using ITestApplication app = await builder.BuildAsync();
--            await app.RunAsync();
-+            var exitCode = await app.RunAsync();
+ 	string? shortMsg = null, longMsg = null;
+ 	int? code = null;
++	int failed = 0;
+ 	foreach (var rawLine in output.Split ('\n')) {
+ 		var line = rawLine.TrimEnd ('\r');
+ 		if (line.StartsWith ("INSTRUMENTATION_RESULT: shortMsg=", StringComparison.Ordinal))
+ 			shortMsg = line.Substring ("INSTRUMENTATION_RESULT: shortMsg=".Length).Trim ();
+ 		else if (line.StartsWith ("INSTRUMENTATION_RESULT: longMsg=", StringComparison.Ordinal))
+ 			longMsg = line.Substring ("INSTRUMENTATION_RESULT: longMsg=".Length).Trim ();
++		else if (line.StartsWith ("INSTRUMENTATION_RESULT: failed=", StringComparison.Ordinal))
++			_ = int.TryParse (line.Substring ("INSTRUMENTATION_RESULT: failed=".Length).Trim (), out failed);
+ 		else if (line.StartsWith ("INSTRUMENTATION_CODE: ", StringComparison.Ordinal)) {
+ 			if (int.TryParse (line.Substring ("INSTRUMENTATION_CODE: ".Length).Trim (), out int parsed))
+ 				code = parsed;
+@@ -510,6 +513,9 @@ static string? GetInstrumentationFailure (string output)
+ 	if (code == null)
+ 		return "The instrumentation did not complete. It may have crashed before calling Finish().";
  
-             bundle.PutInt("passed", consumer.Passed);
-             bundle.PutInt("failed", consumer.Failed);
-             bundle.PutInt("skipped", consumer.Skipped);
-             bundle.PutString("resultsPath", consumer.TrxReportPath);
--            Finish(Result.Ok, bundle);
-+            // `dotnet run` fails only when the instrumentation finishes with Result.Canceled.
-+            Finish(exitCode == 0 ? Result.Ok : Result.Canceled, bundle);
-         }
-         catch (Exception ex)
-         {
++	if (failed > 0)
++		return $"Failed tests: {failed}.";
++
+ 	return null;
+ }
+ 

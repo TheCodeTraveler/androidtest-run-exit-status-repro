@@ -1,7 +1,7 @@
-# .NET for Android `androidtest` template: `dotnet run` returns 0 when tests fail
+# .NET for Android: `dotnet run` returns 0 when tests fail
 
-The template's `TestInstrumentation` finishes with `Result.Ok` even when tests fail, and `dotnet run` takes its exit code from that.
-So `dotnet run` returns 0 for a failing run, while `dotnet test` returns 2 for the same tests.
+In a project from the `androidtest` template, `dotnet run` returns 0 when tests fail. `dotnet test` returns 2 for the same tests.
+The app reports the number of failed tests, but `dotnet run` doesn't look at it.
 
 Issue: (link follows)
 
@@ -21,8 +21,9 @@ dotnet run -f net11.0-android
 
 - An unchanged `dotnet new androidtest` project (Microsoft.Android.Templates 37.2.65).
   Its `global.json` also pins the SDK. The template's own `Test1.cs` has one test that fails on purpose.
-- `fix.patch`: finish with `Result.Canceled` when the run fails.
-- `repro.sh`: the three jobs of [the workflow](.github/workflows/repro.yml).
+- `repro.sh`: the four jobs of [the workflow](.github/workflows/repro.yml).
   - `bug` passes while the bug is there.
   - `control` runs `dotnet test`, which returns 2.
-  - `fix` applies the patch. `dotnet run` fails, and `dotnet test` shows the same results as before.
+  - `workaround` applies `workaround.patch`: the project finishes with `Result.Canceled` when the run fails.
+  - `fix` builds `Microsoft.Android.Run` from dotnet/android with `fix.patch` and uses it with the unchanged project.
+    `dotnet run` fails, and `dotnet test` shows the same results as before.
