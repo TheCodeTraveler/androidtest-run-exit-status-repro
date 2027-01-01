@@ -3,7 +3,7 @@
 In a project from the `androidtest` template, `dotnet run` returns 0 when tests fail. `dotnet test` returns 2 for the same tests.
 The app reports the number of failed tests, but `dotnet run` doesn't look at it.
 
-Issue: (link follows)
+Issue: https://github.com/dotnet/android/issues/14366
 
 ## Run it
 
